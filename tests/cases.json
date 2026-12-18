@@ -1,0 +1,22 @@
+{
+  "cli_command_tree": {
+    "arc": true,
+    "out": "tests/conformance/cli_command_tree.out",
+    "src": "tests/conformance/cli_command_tree.zan"
+  },
+  "cli_output": {
+    "arc": true,
+    "out": "tests/conformance/cli_output.out",
+    "src": "tests/conformance/cli_output.zan"
+  },
+  "ecosystem_extensions_suite": {
+    "arc": true,
+    "out": "tests/conformance/ecosystem_extensions_suite.out",
+    "src": "tests/conformance/ecosystem_extensions_suite.zan"
+  },
+  "opt_wave33_core": {
+    "arc": true,
+    "out": "tests/conformance/opt_wave33_core.out",
+    "src": "tests/conformance/opt_wave33_core.zan"
+  }
+}
