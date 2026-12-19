@@ -127,17 +127,18 @@ class Program {
         cfgAliyun.secretKey = "SECRET123456";
         cfgAliyun.Parse();
 
-        OssClient ossAliyun = OssClient.Create(cfgAliyun);
+        OssClient? ossAliyun = OssClient.Create(cfgAliyun);
         Check(ossAliyun != null, "aliyun oss client created");
+        if (ossAliyun != null) {
+            string presignedGet = ossAliyun.GeneratePresignedUrl("docs/readme.txt", 3600, "GET");
+            Check(presignedGet.StartsWith("https://my-test-bucket.oss-cn-hangzhou.aliyuncs.com/docs/readme.txt?"), "presigned url base matched");
+            Check(presignedGet.Contains("OSSAccessKeyId=AKID123456"), "presigned url contains access key");
+            Check(presignedGet.Contains("&Expires="), "presigned url contains expires");
+            Check(presignedGet.Contains("&Signature="), "presigned url contains signature");
 
-        string presignedGet = ossAliyun.GeneratePresignedUrl("docs/readme.txt", 3600, "GET");
-        Check(presignedGet.StartsWith("https://my-test-bucket.oss-cn-hangzhou.aliyuncs.com/docs/readme.txt?"), "presigned url base matched");
-        Check(presignedGet.Contains("OSSAccessKeyId=AKID123456"), "presigned url contains access key");
-        Check(presignedGet.Contains("&Expires="), "presigned url contains expires");
-        Check(presignedGet.Contains("&Signature="), "presigned url contains signature");
-
-        string presignedPut = ossAliyun.GeneratePresignedUrl("uploads/file.png", 600, "PUT");
-        Check(presignedPut.Contains("OSSAccessKeyId=AKID123456"), "presigned put contains access key");
+            string presignedPut = ossAliyun.GeneratePresignedUrl("uploads/file.png", 600, "PUT");
+            Check(presignedPut.Contains("OSSAccessKeyId=AKID123456"), "presigned put contains access key");
+        }
 
         // S3 兼容驱动
         OssConfig cfgS3 = new OssConfig();
@@ -148,10 +149,14 @@ class Program {
         cfgS3.secretKey = "S3SECRET";
         cfgS3.Parse();
 
-        OssClient ossS3 = OssClient.Create(cfgS3);
-        string presignedS3 = ossS3.GeneratePresignedUrl("data/report.pdf", 1800, "GET");
-        Check(presignedS3.Contains("X-Amz-Algorithm=AWS4-HMAC-SHA256")
-            && presignedS3.Contains("X-Amz-Credential=S3AKID"), "presigned s3 url contains SigV4 credentials");
+        OssClient? ossS3 = OssClient.Create(cfgS3);
+        if (ossS3 != null) {
+            string presignedS3 = ossS3.GeneratePresignedUrl("data/report.pdf", 1800, "GET");
+            Check(presignedS3.Contains("X-Amz-Algorithm=AWS4-HMAC-SHA256")
+                && presignedS3.Contains("X-Amz-Credential=S3AKID"), "presigned s3 url contains SigV4 credentials");
+        } else {
+            Check(false, "presigned s3 url contains SigV4 credentials");
+        }
 
         // -------------------------------------------------------------
         // 4. 测试 Zan.Cli: 剥离模型后 CliCommand, CliOption, CliResult 协作正常
