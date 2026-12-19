@@ -155,20 +155,19 @@ public class TextWidth {
         }
         int total = (int)totalL;
         byte[] buf = new byte[total];
-        nint bp = (nint)buf;
         if (plen == 1) {
-            NativeMemory.Fill(bp, piece[0] & 255, total);
+            Buffer.Fill(buf, 0, total, (byte)(piece[0] & 255));
         } else {
-            NativeMemory.Copy(bp, (nint)piece, plen);
+            Buffer.CopyString(piece, 0, buf, 0, plen);
             int filled = plen;
             while (filled < total) {
                 int step = total - filled;
                 if (step > filled) { step = filled; }
-                NativeMemory.Copy(bp + (nint)filled, bp, step);
+                Buffer.BlockCopy(buf, 0, buf, filled, step);
                 filled = filled + step;
             }
         }
-        return NativeMemory.GetString(bp, 0, total);
+        return Buffer.GetString(buf, 0, total);
     }
 
     // n 个空格。
@@ -177,8 +176,8 @@ public class TextWidth {
         if (n > 67108864) { throw new ArgumentOutOfRangeException("n"); }
         if (n <= 64) { return TextWidth.SPACES64.Substring(0, n); }
         byte[] buf = new byte[n];
-        NativeMemory.Fill((nint)buf, 32, n);
-        return NativeMemory.GetString((nint)buf, 0, n);
+        Buffer.Fill(buf, 0, n, (byte)32);
+        return Buffer.GetString(buf, 0, n);
     }
 
     internal static void AppendSpaces(StringBuilder sb, int n) {
@@ -226,21 +225,20 @@ public class TextWidth {
         if (outLenL > 67108864L) { throw new ArgumentOutOfRangeException("width"); }
         int outLen = (int)outLenL;
         byte[] buf = new byte[outLen];
-        nint bp = (nint)buf;
         if (align == 2) {
-            NativeMemory.Fill(bp, 32, total);
-            if (tlen > 0) { NativeMemory.Copy(bp + (nint)total, (nint)text, tlen); }
+            Buffer.Fill(buf, 0, total, (byte)32);
+            if (tlen > 0) { Buffer.CopyString(text, 0, buf, total, tlen); }
         } else if (align == 1) {
             int left = total / 2;
             int right = total - left;
-            if (left > 0) { NativeMemory.Fill(bp, 32, left); }
-            if (tlen > 0) { NativeMemory.Copy(bp + (nint)left, (nint)text, tlen); }
-            if (right > 0) { NativeMemory.Fill(bp + (nint)(left + tlen), 32, right); }
+            if (left > 0) { Buffer.Fill(buf, 0, left, (byte)32); }
+            if (tlen > 0) { Buffer.CopyString(text, 0, buf, left, tlen); }
+            if (right > 0) { Buffer.Fill(buf, left + tlen, right, (byte)32); }
         } else {
-            if (tlen > 0) { NativeMemory.Copy(bp, (nint)text, tlen); }
-            NativeMemory.Fill(bp + (nint)tlen, 32, total);
+            if (tlen > 0) { Buffer.CopyString(text, 0, buf, 0, tlen); }
+            Buffer.Fill(buf, tlen, total, (byte)32);
         }
-        return NativeMemory.GetString(bp, 0, outLen);
+        return Buffer.GetString(buf, 0, outLen);
     }
 
     // 截断到显示宽度，超出部分用省略号（"…" 占一列）。单遍扫描，零 int[1] 分配。
@@ -285,12 +283,11 @@ public class TextWidth {
             if (w > width) {
                 if (budget <= 0 || cutIdx <= 0) { return "…"; }
                 byte[] outBuf = new byte[cutIdx + 3];
-                nint obp = (nint)outBuf;
-                NativeMemory.Copy(obp, (nint)s, cutIdx);
+                Buffer.CopyString(s, 0, outBuf, 0, cutIdx);
                 outBuf[cutIdx] = 0xE2;
                 outBuf[cutIdx + 1] = 0x80;
                 outBuf[cutIdx + 2] = 0xA6;
-                return NativeMemory.GetString(obp, 0, cutIdx + 3);
+                return Buffer.GetString(outBuf, 0, cutIdx + 3);
             }
             i = i + used;
             if (w <= budget) { cutIdx = i; }

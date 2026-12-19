@@ -334,7 +334,7 @@ public class CliApp {
     int ParseLongOption(CliCommand cmd, string[] args, int i, CliResult result) {
         string arg = args[i];
         int alen = arg.Length;
-        int eq = NativeMemory.Find((nint)arg, 2, 61, alen - 2);
+        int eq = Buffer.IndexOf(arg, 2, alen - 2, (byte)61);
         bool hasInline = eq >= 0;
         int nameLen = hasInline ? (eq - 2) : (alen - 2);
         CliOption opt = CliApp.MatchLongOption(cmd, arg, 2, nameLen);
@@ -536,20 +536,19 @@ public class CliApp {
 
         // Pass 2: 单次精确分配并直写。
         byte[] buf = new byte[total];
-        nint bp = (nint)buf;
         int pos = 0;
-        NativeMemory.Copy(bp, (nint)"Usage: ", 7);
+        Buffer.CopyString("Usage: ", 0, buf, pos, 7);
         pos = 7;
         if (cmd.usageText.Length > 0) {
-            NativeMemory.Copy(bp + (nint)pos, (nint)cmd.usageText, cmd.usageText.Length);
+            Buffer.CopyString(cmd.usageText, 0, buf, pos, cmd.usageText.Length);
             pos = pos + cmd.usageText.Length;
         } else {
             if (cmd.path.Length > 0) {
-                NativeMemory.Copy(bp + (nint)pos, (nint)cmd.path, cmd.path.Length);
+                Buffer.CopyString(cmd.path, 0, buf, pos, cmd.path.Length);
                 pos = pos + cmd.path.Length;
             }
             if (hasPos) {
-                NativeMemory.Copy(bp + (nint)pos, (nint)" [options]", 10);
+                Buffer.CopyString(" [options]", 0, buf, pos, 10);
                 pos = pos + 10;
                 for (int i = 0; i < optCount; i = i + 1) {
                     CliOption p = opts[i];
@@ -559,7 +558,7 @@ public class CliApp {
                     pos = pos + 2;
                     int pnl = p.name.Length;
                     if (pnl > 0) {
-                        NativeMemory.Copy(bp + (nint)pos, (nint)p.name, pnl);
+                        Buffer.CopyString(p.name, 0, buf, pos, pnl);
                         pos = pos + pnl;
                     }
                     buf[pos] = p.required ? (byte)62 : (byte)93;
@@ -571,27 +570,27 @@ public class CliApp {
                 }
             }
             if (childCount > 0) {
-                NativeMemory.Copy(bp + (nint)pos, (nint)" <command>", 10);
+                Buffer.CopyString(" <command>", 0, buf, pos, 10);
                 pos = pos + 10;
             }
         }
         buf[pos] = 10; pos = pos + 1;
 
         if (showVer) {
-            NativeMemory.Copy(bp + (nint)pos, (nint)"\nVersion: ", 10);
+            Buffer.CopyString("\nVersion: ", 0, buf, pos, 10);
             pos = pos + 10;
-            NativeMemory.Copy(bp + (nint)pos, (nint)this.version, this.version.Length);
+            Buffer.CopyString(this.version, 0, buf, pos, this.version.Length);
             pos = pos + this.version.Length;
             buf[pos] = 10; pos = pos + 1;
         }
         if (cmd.description.Length > 0) {
             buf[pos] = 10; pos = pos + 1;
-            NativeMemory.Copy(bp + (nint)pos, (nint)cmd.description, cmd.description.Length);
+            Buffer.CopyString(cmd.description, 0, buf, pos, cmd.description.Length);
             pos = pos + cmd.description.Length;
             buf[pos] = 10; pos = pos + 1;
         }
 
-        NativeMemory.Copy(bp + (nint)pos, (nint)"\nOptions:\n", 10);
+        Buffer.CopyString("\nOptions:\n", 0, buf, pos, 10);
         pos = pos + 10;
         for (int i = 0; i < optCount; i = i + 1) {
             CliOption o = opts[i];
@@ -600,7 +599,7 @@ public class CliApp {
             int lblStart = pos;
             if (o.shortName.Length > 0) {
                 buf[pos] = 45; pos = pos + 1;
-                NativeMemory.Copy(bp + (nint)pos, (nint)o.shortName, o.shortName.Length);
+                Buffer.CopyString(o.shortName, 0, buf, pos, o.shortName.Length);
                 pos = pos + o.shortName.Length;
                 buf[pos] = 44; buf[pos + 1] = 32; pos = pos + 2;
             } else {
@@ -609,13 +608,13 @@ public class CliApp {
             }
             buf[pos] = 45; buf[pos + 1] = 45; pos = pos + 2;
             if (o.name.Length > 0) {
-                NativeMemory.Copy(bp + (nint)pos, (nint)o.name, o.name.Length);
+                Buffer.CopyString(o.name, 0, buf, pos, o.name.Length);
                 pos = pos + o.name.Length;
             }
             string t = CliType.Name(o.type);
             if (t.Length > 0) {
                 buf[pos] = 32; buf[pos + 1] = 60; pos = pos + 2;
-                NativeMemory.Copy(bp + (nint)pos, (nint)t, t.Length);
+                Buffer.CopyString(t, 0, buf, pos, t.Length);
                 pos = pos + t.Length;
                 buf[pos] = 62; pos = pos + 1;
             }
@@ -625,56 +624,56 @@ public class CliApp {
 
             bool any = false;
             if (o.helpText.Length > 0) {
-                NativeMemory.Copy(bp + (nint)pos, (nint)o.helpText, o.helpText.Length);
+                Buffer.CopyString(o.helpText, 0, buf, pos, o.helpText.Length);
                 pos = pos + o.helpText.Length;
                 any = true;
             }
             if (o.required) {
                 if (any) { buf[pos] = 32; pos = pos + 1; }
-                NativeMemory.Copy(bp + (nint)pos, (nint)"(required)", 10);
+                Buffer.CopyString("(required)", 0, buf, pos, 10);
                 pos = pos + 10;
                 any = true;
             }
             if (o.hasDefault) {
                 if (any) { buf[pos] = 32; pos = pos + 1; }
-                NativeMemory.Copy(bp + (nint)pos, (nint)"(default: ", 10);
+                Buffer.CopyString("(default: ", 0, buf, pos, 10);
                 pos = pos + 10;
                 if (o.defaultValue.Length > 0) {
-                    NativeMemory.Copy(bp + (nint)pos, (nint)o.defaultValue, o.defaultValue.Length);
+                    Buffer.CopyString(o.defaultValue, 0, buf, pos, o.defaultValue.Length);
                     pos = pos + o.defaultValue.Length;
                 }
                 buf[pos] = 41; pos = pos + 1;
             }
             buf[pos] = 10; pos = pos + 1;
         }
-        NativeMemory.Copy(bp + (nint)pos, (nint)"      -h, --help", 16);
+        Buffer.CopyString("      -h, --help", 0, buf, pos, 16);
         pos = pos + 16;
         int hPadEnd = pos + (width - 14 + 2);
         while (pos < hPadEnd) { buf[pos] = 32; pos = pos + 1; }
-        NativeMemory.Copy(bp + (nint)pos, (nint)"Show this help\n", 15);
+        Buffer.CopyString("Show this help\n", 0, buf, pos, 15);
         pos = pos + 15;
 
         if (childCount > 0) {
-            NativeMemory.Copy(bp + (nint)pos, (nint)"\nCommands:\n", 11);
+            Buffer.CopyString("\nCommands:\n", 0, buf, pos, 11);
             pos = pos + 11;
             for (int i = 0; i < childCount; i = i + 1) {
                 CliCommand c = chs[i];
                 buf[pos] = 32; buf[pos + 1] = 32; pos = pos + 2;
                 int nl = c.name.Length;
                 if (nl > 0) {
-                    NativeMemory.Copy(bp + (nint)pos, (nint)c.name, nl);
+                    Buffer.CopyString(c.name, 0, buf, pos, nl);
                     pos = pos + nl;
                 }
                 int cPadEnd = pos + (cwidth - nl + 2);
                 while (pos < cPadEnd) { buf[pos] = 32; pos = pos + 1; }
                 int dl = c.description.Length;
                 if (dl > 0) {
-                    NativeMemory.Copy(bp + (nint)pos, (nint)c.description, dl);
+                    Buffer.CopyString(c.description, 0, buf, pos, dl);
                     pos = pos + dl;
                 }
                 buf[pos] = 10; pos = pos + 1;
             }
         }
-        return NativeMemory.GetString(bp, 0, pos);
+        return Buffer.GetString(buf, 0, pos);
     }
 }
