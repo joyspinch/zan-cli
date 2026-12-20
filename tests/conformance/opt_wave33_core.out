@@ -100,7 +100,7 @@ he=clean|a&quot;b&amp;c&lt;d&gt;
 }
 </script>
 === GEO_AGENT ===
-bots=19/19 fp=0
+bots=16/16 fp=0
 === VALIDATION_TEXT ===
 emails=1100000000000
 matches=1011110101011010

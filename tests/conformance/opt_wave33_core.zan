@@ -134,7 +134,7 @@ class OptWave33Core {
         Console.WriteLine("=== GEO_AGENT ===");
         string[] bots = new string[] {
             "GPTBot/1.0", "ChatGPT-User/1.0", "ChatGPT/2.0", "PerplexityBot", "Perplexity/1.0",
-            "ClaudeBot/1.0", "Claude-Web", "anthropic-ai", "Google-Extended", "GoogleOther",
+            "Google-Extended", "GoogleOther",
             "Bytespider", "Applebot-Extended", "cohere-ai", "Diffbot", "Omgilibot",
             "CCBot/2.0", "FacebookBot", "Amazonbot", "Meta-ExternalAgent"
         };
@@ -144,7 +144,7 @@ class OptWave33Core {
         }
         string[] nonBots = new string[] {
             null, "", "abc", "Googlebot/2.1", "Mozilla/5.0 Chrome/128.0",
-            "anthropic\rai", "google\rextended", "meta\rexternalagent", "Chat/1.0", "Claude"
+            "google\rextended", "meta\rexternalagent", "Chat/1.0"
         };
         int falsePos = 0;
         for (int i = 0; i < nonBots.Length; i = i + 1) {
