@@ -3,5 +3,5 @@ namespace_root = "Zan.Cli"
 version = "1.0.0"
 description = "Terminal output toolkit for Zan: ANSI styling (16/256/truecolor), width-aware tables, progress bars and interactive prompts — pure Zan, rendering is pure functions"
 author = "Zan Team"
-license = "MIT"
+license = "LicenseRef-Zan-MIT-Custom"
 capabilities = []
