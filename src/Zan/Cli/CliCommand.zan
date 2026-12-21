@@ -192,3 +192,6 @@ public class CliCommand {
         return this.path;
     }
 }
+
+// 命令的动作：拿到解析结果，返回进程退出码（0 = 成功）。
+public delegate int CliAction(CliResult result);

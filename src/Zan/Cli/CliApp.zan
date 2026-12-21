@@ -380,7 +380,10 @@ public class CliApp {
                     pos = pos + 1;
                     continue;
                 }
-                result.error = "unknown option -" + arg.Substring(pos, 1);
+                StringBuilder errSb = new StringBuilder(24);
+                errSb.Append("unknown option -");
+                errSb.Append(arg, pos, 1);
+                result.error = errSb.ToString();
                 return i + 1;
             }
             if (opt.type == CliType.Bool) {
@@ -395,7 +398,11 @@ public class CliApp {
             } else {
                 int next = i + 1;
                 if (next >= args.Length) {
-                    result.error = "option -" + arg.Substring(pos, 1) + " requires a value";
+                    StringBuilder errSb = new StringBuilder(32);
+                    errSb.Append("option -");
+                    errSb.Append(arg, pos, 1);
+                    errSb.Append(" requires a value");
+                    result.error = errSb.ToString();
                     return next;
                 }
                 value = args[next] == null ? "" : args[next];
