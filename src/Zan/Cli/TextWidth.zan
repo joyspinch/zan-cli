@@ -20,7 +20,7 @@ public class TextWidth {
         int n = s.Length;
         int w = 0;
         int i = 0;
-        int[] slot = null;
+        int[]? slot = null;
         while (i < n) {
             int b0 = s[i] & 255;
             if (b0 < 128) {
@@ -250,7 +250,7 @@ public class TextWidth {
         int w = 0;
         int i = 0;
         int cutIdx = 0;
-        int[] slot = null;
+        int[]? slot = null;
         while (i < n) {
             int b0 = s[i] & 255;
             int rw = 0;

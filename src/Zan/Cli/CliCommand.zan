@@ -17,7 +17,7 @@ public class CliCommand {
     public List<CliOption> options;
     public List<CliCommand> children;
     // 动作（null = 只做分组，执行时打印帮助）。
-    public CliAction action;
+    public CliAction? action;
     // 从根到这个命令的路径（"mytool db migrate"）。
     //
     // 这里存**字符串**而不是父命令指针：父子互指会构成引用环，ARC
@@ -25,7 +25,7 @@ public class CliCommand {
     // 挂到父命令时一次性算好，用不着回头找爹。
     public string path;
 
-    internal CliOption[] shortTable;
+    internal CliOption[]? shortTable;
     internal int shortTableCount;
 
     public CliCommand(string name) {
@@ -60,7 +60,7 @@ public class CliCommand {
     }
 
     // 加一个选项。
-    public CliCommand AddOption(CliOption opt) {
+    public CliCommand? AddOption(CliOption opt) {
         if (opt != null) {
             this.options.Add(opt);
             this.shortTableCount = -1;
@@ -80,7 +80,7 @@ public class CliCommand {
     }
 
     // 加一个子命令。
-    public CliCommand AddCommand(CliCommand child) {
+    public CliCommand? AddCommand(CliCommand child) {
         if (child == null) { return this; }
         if (child == this || child.ContainsDescendant(this, 0)) {
             throw new InvalidOperationException("CliCommand: cycle detected");
@@ -105,13 +105,13 @@ public class CliCommand {
     }
 
     // 绑动作。
-    public CliCommand On(CliAction fn) {
+    public CliCommand? On(CliAction fn) {
         this.action = fn;
         return this;
     }
 
     // 按名字或别名找子命令。
-    public CliCommand Find(string nameOrAlias) {
+    public CliCommand? Find(string nameOrAlias) {
         if (nameOrAlias == null) { return null; }
         int cnt = this.children.Count;
         for (int i = 0; i < cnt; i = i + 1) {
@@ -126,7 +126,7 @@ public class CliCommand {
     }
 
     // 按长名找选项（只找非位置参数）。
-    public CliOption FindOption(string name) {
+    public CliOption? FindOption(string name) {
         if (name == null) { return null; }
         int cnt = this.options.Count;
         for (int i = 0; i < cnt; i = i + 1) {
@@ -139,7 +139,7 @@ public class CliCommand {
     internal void EnsureShortTable() {
         int cnt = this.options.Count;
         if (this.shortTable != null && this.shortTableCount == cnt) { return; }
-        CliOption[] tbl = this.shortTable;
+        CliOption[]? tbl = this.shortTable;
         if (tbl == null) { tbl = new CliOption[128]; }
         else {
             for (int z = 0; z < 128; z = z + 1) { tbl[z] = null; }
@@ -156,7 +156,7 @@ public class CliCommand {
     }
 
     // 按短名找选项。
-    public CliOption FindShort(string shortName) {
+    public CliOption? FindShort(string shortName) {
         if (shortName == null || shortName.Length == 0) { return null; }
         if (shortName.Length == 1) {
             int ch = shortName[0] & 255;

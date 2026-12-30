@@ -52,19 +52,19 @@ public class CliApp {
     }
 
     // 加一个子命令。
-    public CliCommand Add(CliCommand cmd) {
+    public CliCommand? Add(CliCommand cmd) {
         if (cmd != null) { this.root.AddCommand(cmd); }
         return cmd;
     }
 
     // 加一个全局选项（属于根命令）。
-    public CliOption Option(CliOption opt) {
+    public CliOption? Option(CliOption opt) {
         if (opt != null) { this.root.AddOption(opt); }
         return opt;
     }
 
     // 同单元切片查找长选项（免跨单元调用与 Substring 分配）。
-    private static CliOption MatchLongOption(CliCommand cmd, string s, int start, int len) {
+    private static CliOption? MatchLongOption(CliCommand cmd, string s, int start, int len) {
         List<CliOption> opts = cmd.options;
         int cnt = opts.Count;
         if (cnt == 0) { return null; }
@@ -86,7 +86,7 @@ public class CliApp {
     }
 
     // 同单元单字节短选项查找（O(1) ASCII 查表，免 1 字符 Substring 与跨单元调用）。
-    private static CliOption MatchShortOption(CliCommand cmd, int ch) {
+    private static CliOption? MatchShortOption(CliCommand cmd, int ch) {
         List<CliOption> opts = cmd.options;
         int cnt = opts.Count;
         if (cnt == 0) { return null; }
@@ -132,7 +132,7 @@ public class CliApp {
             if (i >= argc) { break; }
             string token = args[i];
             if (token == null || (token.Length == 2 && (token[0] & 255) == 45 && (token[1] & 255) == 45)) { break; }
-            CliCommand child = null;
+            CliCommand? child = null;
             List<CliCommand> chs = cmd.children;
             int ccnt = chs.Count;
             for (int ci = 0; ci < ccnt; ci = ci + 1) {
@@ -235,7 +235,7 @@ public class CliApp {
             if (consumed < posCount) {
                 result.values[p.name] = positionals[consumed];
                 if (result.nonMultiKeys == null) { result.nonMultiKeys = new List<string>(); }
-                result.nonMultiKeys.Add(p.name);
+                result.nonMultiKeys!.Add(p.name);
                 consumed = consumed + 1;
             } else if (p.required) {
                 result.error = "missing required argument <" + p.name + ">";
@@ -266,13 +266,13 @@ public class CliApp {
                 if (o.hasDefault) {
                     result.values[o.name] = o.defaultValue;
                     if (result.nonMultiKeys == null) { result.nonMultiKeys = new List<string>(); }
-                    result.nonMultiKeys.Add(o.name);
+                    result.nonMultiKeys!.Add(o.name);
                 }
                 continue;
             }
             int otype = o.type;
             if (otype == CliType.String) { continue; }
-            List<string> vals = null;
+            List<string> vals;
             if (hasMulti && result.multi.TryGetValue(o.name, out vals) && vals != null && vals.Count > 0) {
                 int vCount = vals.Count;
                 for (int vi = 0; vi < vCount; vi = vi + 1) {
@@ -337,7 +337,7 @@ public class CliApp {
         int eq = Buffer.IndexOf(arg, 2, alen - 2, (byte)61);
         bool hasInline = eq >= 0;
         int nameLen = hasInline ? (eq - 2) : (alen - 2);
-        CliOption opt = CliApp.MatchLongOption(cmd, arg, 2, nameLen);
+        CliOption? opt = CliApp.MatchLongOption(cmd, arg, 2, nameLen);
         if (opt == null) {
             if (nameLen == 4
                 && (arg[2] & 255) == 104 && (arg[3] & 255) == 101
@@ -373,7 +373,7 @@ public class CliApp {
         int pos = 1;
         while (pos < alen) {
             int ch = arg[pos] & 255;
-            CliOption opt = CliApp.MatchShortOption(cmd, ch);
+            CliOption? opt = CliApp.MatchShortOption(cmd, ch);
             if (opt == null) {
                 if (ch == 104) {
                     result.help = true;
@@ -445,14 +445,14 @@ public class CliApp {
             Cli.WriteLine(this.HelpFor(result.command));
             return 0;
         }
-        CliCommand cmd = result.command;
+        CliCommand? cmd = result.command;
         if (cmd == null || cmd.action == null) {
             // 只有分组没有动作：打印帮助（不当作错误——用户只是想看看
             // 这个分组下面有什么）。
-            Cli.WriteLine(this.HelpFor(cmd));
+            Cli.WriteLine(this.HelpFor(cmd!));
             return 0;
         }
-        return cmd.action(result);
+        return cmd.action!(result);
     }
 
     // 根命令的帮助文本。
@@ -482,20 +482,20 @@ public class CliApp {
     }
 
     // 某个命令的帮助文本（精确预量 + 单字节缓冲直写，零中间对象/StringBuilder/List）。
-    public string HelpFor(CliCommand cmd) {
+    public string HelpFor(CliCommand? cmd) {
         if (cmd == null) { cmd = this.root; }
-        List<CliOption> opts = cmd.options;
+        List<CliOption> opts = cmd!.options;
         int optCount = opts.Count;
-        List<CliCommand> chs = cmd.children;
+        List<CliCommand> chs = cmd!.children;
         int childCount = chs.Count;
 
         // Pass 1: 精确计算总字节数与对齐列宽（纯算术，零堆分配）。
         int total = 8; // "Usage: " + "\n"
         bool hasPos = false;
-        if (cmd.usageText.Length > 0) {
-            total = total + cmd.usageText.Length;
+        if (cmd!.usageText.Length > 0) {
+            total = total + cmd!.usageText.Length;
         } else {
-            total = total + cmd.path.Length;
+            total = total + cmd!.path.Length;
             for (int i = 0; i < optCount; i = i + 1) {
                 CliOption p = opts[i];
                 if (!p.positional) { continue; }
@@ -510,7 +510,7 @@ public class CliApp {
         }
         bool showVer = this.version.Length > 0 && cmd == this.root;
         if (showVer) { total = total + 11 + this.version.Length; } // "\nVersion: " + v + "\n"
-        if (cmd.description.Length > 0) { total = total + 2 + cmd.description.Length; }
+        if (cmd!.description.Length > 0) { total = total + 2 + cmd!.description.Length; }
 
         int width = 14; // "    -h, --help".Length
         for (int i = 0; i < optCount; i = i + 1) {
@@ -546,13 +546,13 @@ public class CliApp {
         int pos = 0;
         Buffer.CopyString("Usage: ", 0, buf, pos, 7);
         pos = 7;
-        if (cmd.usageText.Length > 0) {
-            Buffer.CopyString(cmd.usageText, 0, buf, pos, cmd.usageText.Length);
-            pos = pos + cmd.usageText.Length;
+        if (cmd!.usageText.Length > 0) {
+            Buffer.CopyString(cmd!.usageText, 0, buf, pos, cmd!.usageText.Length);
+            pos = pos + cmd!.usageText.Length;
         } else {
-            if (cmd.path.Length > 0) {
-                Buffer.CopyString(cmd.path, 0, buf, pos, cmd.path.Length);
-                pos = pos + cmd.path.Length;
+            if (cmd!.path.Length > 0) {
+                Buffer.CopyString(cmd!.path, 0, buf, pos, cmd!.path.Length);
+                pos = pos + cmd!.path.Length;
             }
             if (hasPos) {
                 Buffer.CopyString(" [options]", 0, buf, pos, 10);
@@ -590,10 +590,10 @@ public class CliApp {
             pos = pos + this.version.Length;
             buf[pos] = 10; pos = pos + 1;
         }
-        if (cmd.description.Length > 0) {
+        if (cmd!.description.Length > 0) {
             buf[pos] = 10; pos = pos + 1;
-            Buffer.CopyString(cmd.description, 0, buf, pos, cmd.description.Length);
-            pos = pos + cmd.description.Length;
+            Buffer.CopyString(cmd!.description, 0, buf, pos, cmd!.description.Length);
+            pos = pos + cmd!.description.Length;
             buf[pos] = 10; pos = pos + 1;
         }
 
